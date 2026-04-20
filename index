@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retrospectiva Pro - Capa, Encerramento e Playlist</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f3f4f6; --surface: #ffffff; --text-main: #1f2937;
+            --text-muted: #6b7280; --accent: #111827; --border: #e5e7eb;
+            --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+            --radius: 12px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: var(--bg-color); color: var(--text-main); font-family: 'Inter', sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+        .header { text-align: center; margin-bottom: 40px; }
+        h1 { font-family: 'Playfair Display', serif; font-size: 2.8rem; font-weight: 600; letter-spacing: -0.5px; color: var(--accent); margin-bottom: 8px; }
+        p.subtitle { color: var(--text-muted); font-size: 1rem; font-weight: 300; }
+        .container { max-width: 960px; margin: 50px auto; padding: 0 20px; }
+        .card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-sm); border: 1px solid var(--border); padding: 30px; margin-bottom: 24px; }
+        
+        .upload-section { display: flex; gap: 20px; flex-wrap: wrap; align-items: stretch; margin-bottom: 24px;}
+        .dropzone-container, .audio-container { display: flex; flex-direction: column; }
+        .dropzone-container { flex: 2; min-width: 300px; }
+        .audio-container { flex: 1; min-width: 300px; }
+        .section-title { font-size: 0.9rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+        
+        .dropzone, .audio-zone { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; border-radius: var(--radius); padding: 40px 20px; text-align: center; background: #f9fafb; transition: all 0.3s ease; position: relative; overflow: hidden; }
+        .dropzone { border: 2px dashed #d1d5db; cursor: pointer; }
+        .dropzone:hover, .dropzone.drag-over { border-color: var(--accent); background: var(--surface); box-shadow: var(--shadow-md); }
+        .dropzone input { display: none; }
+        .dropzone svg { width: 40px; height: 40px; color: #9ca3af; margin-bottom: 15px; transition: color 0.3s; }
+        .dropzone:hover svg { color: var(--accent); }
+        .dropzone h3 { font-size: 1.1rem; font-weight: 500; margin-bottom: 5px; position: relative; z-index: 2;}
+        .dropzone p { font-size: 0.85rem; color: var(--text-muted); position: relative; z-index: 2;}
+
+        /* Imagens de Capa e Encerramento */
+        .special-preview { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; z-index: 1; }
+        .special-preview img { width: 100%; height: 100%; object-fit: cover; opacity: 0.5; filter: blur(2px); transition: all 0.3s;}
+        .dropzone:hover .special-preview img { opacity: 0.2; }
+        .special-overlay-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.7); color: white; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; pointer-events: none; z-index: 3;}
+        .btn-clear-special { position: absolute; top: 10px; right: 10px; background: rgba(239,68,68,0.9); color: white; border: none; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; display: none; z-index: 10; align-items: center; justify-content: center; font-size: 0.8rem; box-shadow: var(--shadow-sm);}
+        .btn-clear-special:hover { transform: scale(1.1); }
+        
+        .audio-zone { border: 1px solid var(--border); justify-content: flex-start; }
+        .audio-zone svg { width: 32px; height: 32px; color: #9ca3af; margin-bottom: 10px; }
+        .audio-zone input[type="file"] { display: none; }
+        .btn-add-audio { background: #fff; border: 1px solid var(--border); padding: 8px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; cursor: pointer; transition: all 0.2s; margin-top: 10px; }
+        .btn-add-audio:hover { background: #f3f4f6; border-color: #d1d5db; }
+        #audioStatus { margin-top: 15px; font-weight: 500; font-size: 0.85rem; color: #059669; display: none; background: #d1fae5; padding: 6px 12px; border-radius: 20px; text-align: center;}
+        
+        .audio-list-container { width: 100%; margin-top: 15px; display: flex; flex-direction: column; gap: 8px; text-align: left; max-height: 180px; overflow-y: auto; padding-right: 5px; }
+        .audio-list-container::-webkit-scrollbar { width: 6px; }
+        .audio-list-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .audio-item { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px; font-size: 0.8rem; cursor: grab; transition: all 0.2s; box-shadow: var(--shadow-sm); }
+        .audio-item:active { cursor: grabbing; }
+        .audio-item.drag-over-audio { border-color: #3b82f6; background: #eff6ff; }
+        .audio-item.dragging-audio { opacity: 0.5; }
+        .drag-handle { color: #9ca3af; font-size: 1.1rem; cursor: grab; display: flex; align-items: center; }
+        .audio-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-main); font-weight: 500; }
+        .remove-audio-btn { background: rgba(239,68,68,0.1); color: #ef4444; border: none; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+        .remove-audio-btn:hover { background: #ef4444; color: #fff; }
+        .audio-list-hint { font-size: 0.75rem; color: #6b7280; margin-top: 10px; display: none; width: 100%; text-align: center; }
+
+        .gallery-wrap { padding: 20px; }
+        .gallery-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; padding-bottom: 15px; border-bottom: 1px solid var(--border); }
+        .gallery-header .section-title { margin-bottom: 0; }
+        .subtitle-inline { font-size: 0.75rem; color: var(--text-muted); font-weight: 400; text-transform: none; margin-left: 5px; }
+
+        .toolbar { display: flex; gap: 10px; flex-wrap: wrap; }
+        .toolbar-btn { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 8px 16px; font-size: 0.85rem; font-weight: 500; cursor: pointer; transition: all 0.2s ease; color: var(--text-main); display: flex; align-items: center; gap: 6px; box-shadow: var(--shadow-sm); }
+        .toolbar-btn:hover:not(:disabled) { background: #f9fafb; border-color: #d1d5db; box-shadow: var(--shadow-md); transform: translateY(-1px); }
+        .toolbar-btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+        .toolbar-btn svg { width: 16px; height: 16px; color: var(--text-muted); transition: color 0.2s; }
+        .toolbar-btn:hover:not(:disabled) svg { color: var(--text-main); }
+
+        .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 16px; }
+        .thumbnail { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: #eee; cursor: pointer; border: 3px solid transparent; transition: all 0.2s ease; }
+        .thumbnail img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease; pointer-events: none; }
+        .thumbnail:hover img { transform: scale(1.05); } 
+        .thumbnail.selected { border-color: #3b82f6; box-shadow: var(--shadow-md); transform: scale(1.02); }
+        .thumbnail.selected img { transform: scale(1); }
+        .thumb-number { position: absolute; top: 10px; left: 10px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 0.9rem; font-weight: bold; transition: all 0.2s ease; background: rgba(255,255,255,0.7); border: 2px solid rgba(0,0,0,0.2); color: transparent; z-index: 2; backdrop-filter: blur(2px); pointer-events: none;}
+        .thumbnail:hover .thumb-number:not(.selected) { background: rgba(255,255,255,0.95); border-color: rgba(0,0,0,0.5); }
+        .thumbnail.selected .thumb-number { background: #3b82f6; border-color: #3b82f6; color: #fff; box-shadow: 0 3px 8px rgba(0,0,0,0.3); transform: scale(1.1); }
+        .remove-btn { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.6); color: #fff; border: none; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; backdrop-filter: blur(4px); transition: background 0.2s; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; z-index: 10; opacity: 0; }
+        .thumbnail:hover .remove-btn { opacity: 1; }
+        .remove-btn:hover { background: rgba(239,68,68,0.9); }
+        
+        .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .setting-group { display: flex; flex-direction: column; gap: 8px; }
+        .setting-group label { font-size: 0.85rem; font-weight: 500; color: var(--text-main); }
+        select, input[type="number"] { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-color); font-family: 'Inter'; font-size: 0.95rem; color: var(--text-main); outline: none; transition: border-color 0.2s; }
+        select:focus, input[type="number"]:focus { border-color: var(--accent); }
+        
+        .action-buttons { display: flex; gap: 16px; justify-content: center; margin-top: 40px; }
+        .btn { padding: 14px 32px; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 500; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 8px; font-family: 'Inter'; }
+        .btn svg { width: 18px; height: 18px; }
+        .play-btn { background: var(--accent); color: #fff; box-shadow: var(--shadow-md); }
+        .play-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+        .download-btn { background: var(--surface); color: var(--accent); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+        .download-btn:hover:not(:disabled) { border-color: var(--accent); background: #f9fafb; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; transform: none; }
+
+        .slideshow-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 1000; display: none; justify-content: center; align-items: center; overflow: hidden; }
+        .slideshow-overlay.active { display: flex; }
+        #previewCanvas { max-width: 100%; max-height: 100%; object-fit: contain; background: #000;}
+
+        .close-btn { position: absolute; top: 28px; right: 28px; color: #fff; background: rgba(255,255,255,0.12); border: none; cursor: pointer; z-index: 1100; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(6px); transition: background 0.3s; }
+        .close-btn:hover { background: rgba(255,255,255,0.24); }
+        .close-btn svg { width: 24px; height: 24px; }
+
+        .player-bar {
+            position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(10px);
+            padding: 12px 25px; border-radius: 50px; display: flex; align-items: center; gap: 15px;
+            z-index: 1100; box-shadow: 0 10px 30px rgba(0,0,0,0.5); width: 90%; max-width: 600px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .player-btn { background: none; border: none; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; width: 32px; height: 32px; border-radius: 50%; }
+        .player-btn:hover { background: rgba(255,255,255,0.15); color: #3b82f6; transform: scale(1.05); }
+        .player-btn svg { width: 18px; height: 18px; fill: currentColor; }
+        .player-play-btn svg { width: 22px; height: 22px; }
+        .player-time { font-size: 0.8rem; font-weight: 500; font-variant-numeric: tabular-nums; color: #e5e7eb; white-space: nowrap; }
+        .player-progress { flex: 1; display: flex; align-items: center; }
+        .player-progress input[type="range"] { width: 100%; cursor: pointer; height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; outline: none; -webkit-appearance: none; accent-color: #3b82f6; }
+        .player-progress input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; background: #3b82f6; border-radius: 50%; cursor: pointer; border: 2px solid #fff; }
+
+        #renderOverlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.82); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; backdrop-filter: blur(10px); }
+        #renderOverlay.active { display: flex; }
+        .ro-box { background: #fff; border-radius: 18px; padding: 40px 48px; text-align: center; max-width: 420px; width: 90%; box-shadow: 0 30px 70px rgba(0,0,0,0.5); }
+        .ro-icon { width: 56px; height: 56px; background: #f3f4f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; }
+        .ro-box h2 { font-size: 1.2rem; font-weight: 600; color: #111827; margin-bottom: 6px; }
+        #renderSubtitle { font-size: 0.875rem; color: #6b7280; margin-bottom: 24px; }
+        .progress-track { width: 100%; height: 6px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+        #renderProgressBar { height: 100%; background: #111827; border-radius: 999px; width: 0%; transition: width 0.15s linear; }
+        #renderPercent { font-size: 0.8rem; font-weight: 600; color: #374151; }
+        #renderLabel   { font-size: 0.78rem; color: #9ca3af; margin-top: 5px; }
+        #cancelRender  { margin-top: 22px; background: none; border: none; font-size: 0.85rem; color: #9ca3af; cursor: pointer; text-decoration: underline; }
+        #cancelRender:hover { color: #374151; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spinner { animation: spin 1s linear infinite; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="main-ui">
+    <div class="header">
+        <h1>Retrospectiva</h1>
+        <p class="subtitle">Eternize seus momentos. Configure as imagens e trilha sonora abaixo.</p>
+    </div>
+
+    <div class="upload-section">
+        <div class="dropzone-container" style="flex: 1;">
+            <div class="section-title">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="18" height="18"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                Foto de Capa (Início)
+            </div>
+            <div class="card dropzone" id="coverDropzone" style="padding: 30px 10px; min-height: 140px;">
+                <div id="coverPlaceholder">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    <p style="font-size: 0.85rem; margin-top:5px;">Adicionar Capa</p>
+                </div>
+                <div class="special-preview" id="coverPreview">
+                    <img id="coverImg" src="" alt="Capa">
+                    <div class="special-overlay-text">Trocar Capa</div>
+                </div>
+                <button class="btn-clear-special" id="btnClearCover" title="Remover Capa">✕</button>
+                <input type="file" id="coverInput" accept="image/*">
+            </div>
+        </div>
+
+        <div class="dropzone-container" style="flex: 1;">
+            <div class="section-title">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="18" height="18"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>
+                Foto de Encerramento
+            </div>
+            <div class="card dropzone" id="endingDropzone" style="padding: 30px 10px; min-height: 140px;">
+                <div id="endingPlaceholder">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    <p style="font-size: 0.85rem; margin-top:5px;">Adicionar Fim</p>
+                </div>
+                <div class="special-preview" id="endingPreview">
+                    <img id="endingImg" src="" alt="Encerramento">
+                    <div class="special-overlay-text">Trocar Fim</div>
+                </div>
+                <button class="btn-clear-special" id="btnClearEnding" title="Remover Encerramento">✕</button>
+                <input type="file" id="endingInput" accept="image/*">
+            </div>
+        </div>
+    </div>
+
+    <div class="upload-section">
+        <div class="dropzone-container">
+            <div class="section-title">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="18" height="18"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                Fotos da Retrospectiva
+            </div>
+            <div class="card dropzone" id="dropzone">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                <h3>Arraste as fotos gerais para cá</h3>
+                <p>ou clique para selecionar</p>
+                <input type="file" id="fileInput" multiple accept="image/*">
+            </div>
+        </div>
+        <div class="audio-container">
+            <div class="section-title">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="18" height="18"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path></svg>
+                Trilha Sonora (Playlist)
+            </div>
+            <div class="card audio-zone">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path></svg>
+                <p style="font-size:0.9rem;font-weight:500;margin-bottom:0;">Sua Trilha Sonora</p>
+                
+                <input type="file" id="audioInput" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac" multiple>
+                <button class="btn-add-audio" onclick="document.getElementById('audioInput').click()">+ Adicionar Músicas</button>
+                
+                <div id="audioStatus"></div>
+                <div id="audioListHint" class="audio-list-hint">(Arraste no ícone ☰ para reordenar)</div>
+                <div id="audioListContainer" class="audio-list-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card settings-grid">
+        <div class="setting-group">
+            <label>Duração padrão (segundos por foto)</label>
+            <input type="number" id="duration" min="2" max="15" value="4">
+            <span style="font-size:0.7rem; color:var(--text-muted);">Capa e Encerramento ganham +3s automático.</span>
+        </div>
+        <div class="setting-group">
+            <label>Estilo de Transição / Efeito</label>
+            <select id="transition">
+                <option value="fade">Apenas Fade Suave</option>
+                <option value="zoom-in">Zoom In (Cinematográfico)</option>
+                <option value="zoom-out">Zoom Out (Afastamento)</option>
+                <option value="slide-up">Deslizamento (Slide Up)</option>
+                <option value="blur">Foco (Desfoque para Nítido)</option>
+                <option value="bw-color">Memória (Preto e Branco p/ Cor)</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="card gallery-wrap">
+        <div class="gallery-header">
+            <div class="section-title">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="18" height="18"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+                Galeria Geral
+                <span class="subtitle-inline">(Clique para selecionar ou arraste para reordenar)</span>
+            </div>
+            <div class="toolbar" id="galleryToolbar">
+                <button class="toolbar-btn" onclick="selectAll()" id="btnSelectAll" disabled>
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    Selecionar Todas
+                </button>
+                <button class="toolbar-btn" onclick="clearAllSelections()" id="btnClear" disabled>
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    Limpar Seleção
+                </button>
+            </div>
+        </div>
+        
+        <div class="gallery" id="gallery">
+            <p style="grid-column:1/-1;text-align:center;color:#9ca3af;font-size:0.9rem;padding:20px 0;">Suas fotos aparecerão aqui.</p>
+        </div>
+    </div>
+
+    <div class="action-buttons">
+        <button class="btn play-btn" id="playBtn" disabled>
+            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            Assistir (<span id="countSelected1">0 fotos | 00:00</span>)
+        </button>
+        <button class="btn download-btn" id="downloadBtn" disabled>
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            Exportar Vídeo (<span id="countSelected2">0 fotos | 00:00</span>)
+        </button>
+    </div>
+</div>
+
+<div class="slideshow-overlay" id="slideshow">
+    <button class="close-btn" id="closeBtn" title="Fechar">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+    </button>
+    <canvas id="previewCanvas" width="1920" height="1080"></canvas>
+    
+    <div class="player-bar">
+        <button class="player-btn" id="pPrev" title="Voltar Tempo">
+            <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button class="player-btn player-play-btn" id="pPlay" title="Pausar/Reproduzir">
+            <svg id="pPlayIcon" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        </button>
+        <button class="player-btn" id="pNext" title="Avançar Tempo">
+            <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+        <span class="player-time" id="pTime">00:00 / 00:00</span>
+        <div class="player-progress">
+            <input type="range" id="pProgress" min="0" max="100" value="0">
+        </div>
+    </div>
+</div>
+
+<div id="renderOverlay">
+    <div class="ro-box">
+        <div class="ro-icon">
+            <svg class="spinner" fill="none" stroke="#111827" viewBox="0 0 24 24" width="28" height="28">
+                <circle cx="12" cy="12" r="10" stroke-width="3" stroke-dasharray="60" stroke-dashoffset="20" stroke-linecap="round"/>
+            </svg>
+        </div>
+        <h2>Gerando vídeo UHD…</h2>
+        <p id="renderSubtitle">Gravação em tempo real para sincronismo perfeito.</p>
+        <div class="progress-track"><div id="renderProgressBar"></div></div>
+        <div id="renderPercent">0%</div>
+        <div id="renderLabel">Preparando...</div>
+        <button id="cancelRender">Cancelar</button>
+    </div>
+</div>
+
+<script>
+    // ESTADO
+    let photos = [];
+    let nextOrderNumber = 1;
+    let globalUploadIndex = 0; 
+    let cancelRequested = false;
+    let draggedItemIndex = null;
+    let draggedAudioIndex = null;
+    
+    // FOTOS ESPECIAIS
+    let coverPhoto = null;
+    let endingPhoto = null;
+
+    // ÁUDIO
+    let audioFiles = [];
+    let currentPreviewAudioIndex = 0;
+    const audioPreview = new Audio();
+    const CROSSFADE_SEC = 2; 
+    
+    audioPreview.addEventListener('ended', () => {
+        currentPreviewAudioIndex++;
+        if (currentPreviewAudioIndex < audioFiles.length) {
+            audioPreview.src = audioFiles[currentPreviewAudioIndex].url;
+            audioPreview.play().catch(() => {});
+        }
+    });
+
+    const gallery     = document.getElementById('gallery');
+    const fileInput   = document.getElementById('fileInput');
+    const playBtn     = document.getElementById('playBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const audioInput  = document.getElementById('audioInput');
+    const audioStatus = document.getElementById('audioStatus');
+    const audioListHint = document.getElementById('audioListHint');
+    const audioListContainer = document.getElementById('audioListContainer');
+    const durationInput = document.getElementById('duration');
+    const toolbarBtns = [ document.getElementById('btnSelectAll'), document.getElementById('btnClear') ];
+
+    function formatTime(seconds) {
+        if (isNaN(seconds) || seconds < 0) seconds = 0;
+        const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+        const s = Math.floor(seconds % 60).toString().padStart(2, '0');
+        return `${m}:${s}`;
+    }
+
+    // ── LÓGICA DE UNIFICAÇÃO DAS FOTOS ──
+    function getAllVideoPhotos() {
+        const list = [];
+        if (coverPhoto) list.push(coverPhoto);
+        
+        // Pega as da galeria ordenadas e selecionadas
+        const activeGallery = photos.filter(p => p.order !== null).sort((a, b) => a.order - b.order);
+        list.push(...activeGallery);
+        
+        if (endingPhoto) list.push(endingPhoto);
+        return list;
+    }
+
+    function generateTimeline(activeCount, durationSec, totalAudioSec) {
+        let timings = [];
+        let currentTime = 0;
+        const firstLastBonus = 3; 
+
+        for (let i = 0; i < activeCount; i++) {
+            let dur = durationSec;
+            if (i === 0 || i === activeCount - 1) dur += firstLastBonus;
+            
+            timings.push({ index: i, start: currentTime, dur: dur, end: currentTime + dur });
+            currentTime += dur;
+        }
+
+        if (totalAudioSec > currentTime && activeCount > 0) {
+            const extra = totalAudioSec - currentTime;
+            timings[timings.length - 1].dur += extra;
+            timings[timings.length - 1].end += extra;
+            currentTime = totalAudioSec;
+        }
+        
+        return { timings, totalTime: currentTime };
+    }
+
+    function updateEstimation() {
+        const allVideoPhotos = getAllVideoPhotos();
+        const activeCount = allVideoPhotos.length;
+        
+        let totalSecs = 0;
+        if (activeCount > 0) {
+            const dur = parseInt(durationInput.value) || 4;
+            let totalAudioSecs = 0;
+            if (audioFiles.length > 0) {
+                totalAudioSecs = audioFiles.reduce((acc, a) => acc + a.duration, 0);
+                totalAudioSecs -= (audioFiles.length > 1 ? (audioFiles.length - 1) * CROSSFADE_SEC : 0);
+            }
+            const timelineInfo = generateTimeline(activeCount, dur, totalAudioSecs);
+            totalSecs = timelineInfo.totalTime;
+        }
+        
+        const timeStr = formatTime(totalSecs);
+        document.getElementById('countSelected1').innerText = `${activeCount} fotos | ${timeStr}`;
+        document.getElementById('countSelected2').innerText = `${activeCount} fotos | ${timeStr}`;
+        
+        playBtn.disabled = downloadBtn.disabled = (activeCount === 0);
+        toolbarBtns.forEach(btn => btn.disabled = (photos.filter(p => p.order !== null).length === 0 && photos.length === 0));
+    }
+    durationInput.addEventListener('input', updateEstimation);
+
+    // ── DROPZONES ESPECIAIS (CAPA E ENCERRAMENTO) ──
+    const coverDropzone = document.getElementById('coverDropzone');
+    const coverInput = document.getElementById('coverInput');
+    const endingDropzone = document.getElementById('endingDropzone');
+    const endingInput = document.getElementById('endingInput');
+
+    // Capa
+    coverDropzone.onclick = (e) => { if(e.target.id !== 'btnClearCover') coverInput.click(); };
+    coverDropzone.ondragover = (e) => { e.preventDefault(); coverDropzone.classList.add('drag-over'); };
+    coverDropzone.ondragleave = () => coverDropzone.classList.remove('drag-over');
+    coverDropzone.ondrop = (e) => { e.preventDefault(); coverDropzone.classList.remove('drag-over'); handleSpecialFile(e.dataTransfer.files[0], 'cover'); };
+    coverInput.onchange = (e) => handleSpecialFile(e.target.files[0], 'cover');
+    
+    document.getElementById('btnClearCover').onclick = (e) => {
+        e.stopPropagation();
+        if(coverPhoto) URL.revokeObjectURL(coverPhoto.url);
+        coverPhoto = null;
+        document.getElementById('coverPreview').style.display = 'none';
+        document.getElementById('coverPlaceholder').style.display = 'block';
+        document.getElementById('btnClearCover').style.display = 'none';
+        coverInput.value = '';
+        updateEstimation();
+    };
+
+    // Encerramento
+    endingDropzone.onclick = (e) => { if(e.target.id !== 'btnClearEnding') endingInput.click(); };
+    endingDropzone.ondragover = (e) => { e.preventDefault(); endingDropzone.classList.add('drag-over'); };
+    endingDropzone.ondragleave = () => endingDropzone.classList.remove('drag-over');
+    endingDropzone.ondrop = (e) => { e.preventDefault(); endingDropzone.classList.remove('drag-over'); handleSpecialFile(e.dataTransfer.files[0], 'ending'); };
+    endingInput.onchange = (e) => handleSpecialFile(e.target.files[0], 'ending');
+
+    document.getElementById('btnClearEnding').onclick = (e) => {
+        e.stopPropagation();
+        if(endingPhoto) URL.revokeObjectURL(endingPhoto.url);
+        endingPhoto = null;
+        document.getElementById('endingPreview').style.display = 'none';
+        document.getElementById('endingPlaceholder').style.display = 'block';
+        document.getElementById('btnClearEnding').style.display = 'none';
+        endingInput.value = '';
+        updateEstimation();
+    };
+
+    function handleSpecialFile(file, type) {
+        if (!file || !file.type.startsWith('image/')) return;
+        
+        const obj = { url: URL.createObjectURL(file), name: file.name };
+        
+        if (type === 'cover') {
+            if (coverPhoto) URL.revokeObjectURL(coverPhoto.url);
+            coverPhoto = obj;
+            document.getElementById('coverImg').src = obj.url;
+            document.getElementById('coverPlaceholder').style.display = 'none';
+            document.getElementById('coverPreview').style.display = 'block';
+            document.getElementById('btnClearCover').style.display = 'flex';
+        } else {
+            if (endingPhoto) URL.revokeObjectURL(endingPhoto.url);
+            endingPhoto = obj;
+            document.getElementById('endingImg').src = obj.url;
+            document.getElementById('endingPlaceholder').style.display = 'none';
+            document.getElementById('endingPreview').style.display = 'block';
+            document.getElementById('btnClearEnding').style.display = 'flex';
+        }
+        updateEstimation();
+    }
+
+
+    // ── Lógica de Áudio ──
+    audioInput.onchange = async (e) => {
+        const files = Array.from(e.target.files);
+        if (files.length === 0) return;
+        
+        audioInput.value = ''; 
+        
+        for (const file of files) {
+            const url = URL.createObjectURL(file);
+            const duration = await new Promise(resolve => {
+                const a = new Audio(url);
+                a.onloadedmetadata = () => resolve(a.duration);
+                a.onerror = () => resolve(0);
+            });
+            audioFiles.push({ file, url, name: file.name, duration });
+        }
+        
+        renderAudioList();
+        updateEstimation();
+    };
+
+    function renderAudioList() {
+        audioListContainer.innerHTML = '';
+        
+        if (audioFiles.length === 0) {
+            audioStatus.style.display = 'none';
+            audioListHint.style.display = 'none';
+            return;
+        }
+
+        audioStatus.style.display = 'block';
+        audioStatus.textContent = `${audioFiles.length} música(s) na playlist ✓`;
+        audioListHint.style.display = 'block';
+
+        audioFiles.forEach((af, index) => {
+            const div = document.createElement('div');
+            div.className = 'audio-item';
+            div.draggable = true;
+            div.innerHTML = `
+                <span class="drag-handle" title="Segure para reordenar">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="16" height="16"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path></svg>
+                </span>
+                <span class="audio-name" title="${af.name}">${af.name}</span>
+                <button class="remove-audio-btn" onclick="removeAudio(${index})" title="Remover música">✕</button>
+            `;
+
+            div.ondragstart = () => { draggedAudioIndex = index; div.classList.add('dragging-audio'); };
+            div.ondragover  = (e) => { e.preventDefault(); div.classList.add('drag-over-audio'); };
+            div.ondragleave = () => div.classList.remove('drag-over-audio');
+            div.ondrop = (e) => {
+                e.preventDefault();
+                div.classList.remove('drag-over-audio');
+                if (draggedAudioIndex === null || draggedAudioIndex === index) return;
+                
+                const moved = audioFiles.splice(draggedAudioIndex, 1)[0];
+                audioFiles.splice(index, 0, moved);
+                renderAudioList();
+                updateEstimation();
+            };
+            div.ondragend = () => { div.classList.remove('dragging-audio'); draggedAudioIndex = null; };
+
+            audioListContainer.appendChild(div);
+        });
+    }
+
+    window.removeAudio = (index) => {
+        URL.revokeObjectURL(audioFiles[index].url);
+        audioFiles.splice(index, 1);
+        renderAudioList();
+        updateEstimation();
+    };
+
+    // ── Dropzone da Galeria Geral ──
+    const dropzone = document.getElementById('dropzone');
+    dropzone.onclick = () => fileInput.click();
+    dropzone.addEventListener('dragover',  (e) => { e.preventDefault(); dropzone.classList.add('drag-over'); });
+    dropzone.addEventListener('dragleave', () => { dropzone.classList.remove('drag-over'); });
+    dropzone.addEventListener('drop', (e) => { e.preventDefault(); dropzone.classList.remove('drag-over'); handleFiles(e.dataTransfer.files); });
+    fileInput.onchange = (e) => handleFiles(e.target.files);
+
+    function handleFiles(files) {
+        for (const file of files) {
+            if (file.type.startsWith('image/')) {
+                photos.push({ url: URL.createObjectURL(file), name: file.name, order: null, uploadIndex: globalUploadIndex++ });
+            }
+        }
+        sortPhotosArray();
+        renderGallery();
+    }
+
+    function sortPhotosArray() {
+        photos.sort((a, b) => {
+            if (a.order !== null && b.order !== null) return a.order - b.order;
+            if (a.order !== null) return -1;
+            if (b.order !== null) return 1;
+            return a.uploadIndex - b.uploadIndex;
+        });
+    }
+
+    window.toggleOrder = (index) => {
+        const scrollY = window.scrollY; 
+        if (photos[index].order !== null) {
+            const removedOrder = photos[index].order;
+            photos[index].order = null;
+            nextOrderNumber--;
+            photos.forEach(p => { if (p.order > removedOrder) p.order--; });
+        } else {
+            photos[index].order = nextOrderNumber++;
+        }
+        sortPhotosArray();
+        renderGallery();
+        window.scrollTo(0, scrollY); 
+    };
+
+    window.selectAll = () => { const scrollY = window.scrollY; clearAllSelections(); photos.forEach(p => p.order = nextOrderNumber++); sortPhotosArray(); renderGallery(); window.scrollTo(0, scrollY); };
+    window.clearAllSelections = () => { const scrollY = window.scrollY; photos.forEach(p => p.order = null); nextOrderNumber = 1; sortPhotosArray(); renderGallery(); window.scrollTo(0, scrollY); };
+
+    function renderGallery() {
+        if (photos.length === 0) {
+            gallery.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:#9ca3af;font-size:0.9rem;padding:20px 0;">Suas fotos aparecerão aqui.</p>';
+            updateEstimation();
+            return;
+        }
+        
+        gallery.innerHTML = '';
+        photos.forEach((photo, index) => {
+            const div = document.createElement('div');
+            div.className = `thumbnail ${photo.order ? 'selected' : ''}`;
+            div.draggable = true;
+            div.innerHTML = `<div class="thumb-number">${photo.order || ''}</div><button class="remove-btn" onclick="event.stopPropagation(); removePhoto(${index})" title="Excluir">✕</button><img src="${photo.url}">`;
+            
+            let startX, startY;
+            div.onmousedown = (e) => { startX = e.clientX; startY = e.clientY; };
+            div.ondragstart = (e) => { draggedItemIndex = index; };
+            div.ondragover  = (e) => { e.preventDefault(); div.classList.add('drag-over'); };
+            div.ondragleave = () => div.classList.remove('drag-over');
+            
+            div.ondrop = (e) => {
+                e.preventDefault();
+                div.classList.remove('drag-over');
+                if (draggedItemIndex === null || draggedItemIndex === index) return;
+                
+                const scrollY = window.scrollY; 
+                const moved = photos.splice(draggedItemIndex, 1)[0];
+                photos.splice(index, 0, moved);
+                
+                let newOrder = 1;
+                photos.forEach(p => { if (p.order !== null) p.order = newOrder++; });
+                
+                sortPhotosArray(); 
+                renderGallery();
+                window.scrollTo(0, scrollY);
+            };
+
+            div.onclick = (e) => {
+                const diffX = Math.abs(e.clientX - startX);
+                const diffY = Math.abs(e.clientY - startY);
+                if (diffX > 5 || diffY > 5) { e.preventDefault(); return; }
+                toggleOrder(index);
+            };
+            gallery.appendChild(div);
+        });
+        updateEstimation();
+    }
+
+    window.removePhoto = (index) => { 
+        const scrollY = window.scrollY;
+        if (photos[index].order !== null) {
+            const removedOrder = photos[index].order;
+            nextOrderNumber--;
+            photos.forEach(p => { if (p.order > removedOrder) p.order--; });
+        }
+        photos.splice(index, 1); 
+        sortPhotosArray();
+        renderGallery(); 
+        window.scrollTo(0, scrollY);
+    };
+
+    // ── NÚCLEO GRÁFICO (COM MARCA D'ÁGUA SUAVE) ──
+    function drawFrameAtTime(ctx, timeSec, timeline, images, effect, CW, CH, bgBitmaps) {
+        if (images.length === 0) return;
+
+        let slide = timeline.timings[timeline.timings.length - 1];
+        for (let i = 0; i < timeline.timings.length; i++) {
+            if (timeSec >= timeline.timings[i].start && timeSec < timeline.timings[i].end) {
+                slide = timeline.timings[i];
+                break;
+            }
+        }
+
+        const progress = (timeSec - slide.start) / slide.dur;
+        const img = images[slide.index];
+
+        // Fundo Blur Único (Sempre usa a última foto da array consolidada)
+        if (bgBitmaps && bgBitmaps[slide.index]) {
+            ctx.drawImage(bgBitmaps[slide.index], 0, 0, CW, CH);
+        } else {
+            const bgImg = images[images.length - 1];
+            const bgAspect = bgImg.naturalWidth / bgImg.naturalHeight;
+            const canvasAspect = CW / CH;
+            let bgW = CW * 1.15, bgH = CH * 1.15;
+            if (bgAspect > canvasAspect) bgW = bgH * bgAspect;
+            else bgH = bgW / bgAspect;
+
+            ctx.save();
+            ctx.filter = 'blur(34px) brightness(0.4) saturate(1.3)';
+            ctx.drawImage(bgImg, (CW - bgW) / 2, (CH - bgH) / 2, bgW, bgH);
+            ctx.restore();
+        }
+
+        // Marca D'água Suave (Não aparece na Capa(index 0) nem no Encerramento(index length-1))
+        if (slide.index > 0 && slide.index < timeline.timings.length - 1) {
+            ctx.save();
+            const wmText = "Aurora 1 Ano";
+            const wmX = CW - 60; 
+            const wmY = CH - 50; 
+            ctx.font = "italic 50px 'Playfair Display', serif"; 
+            ctx.textAlign = "right";
+            ctx.textBaseline = "bottom";
+            const textWidth = ctx.measureText(wmText).width;
+
+            ctx.save();
+            ctx.globalAlpha = 0.5; 
+            ctx.font = "35px sans-serif"; 
+            ctx.fillText("🐚", wmX - textWidth - 15, wmY);
+            ctx.fillText("⭐", wmX - textWidth - 55, wmY - 15);
+            ctx.fillText("🫧", wmX - textWidth - 20, wmY - 50);
+            ctx.fillText("🐠", wmX - textWidth - 90, wmY - 5);
+            ctx.fillText("🫧", wmX - 10, wmY - 60);
+            ctx.restore();
+
+            ctx.shadowColor = "rgba(0, 0, 0, 0.15)";
+            ctx.shadowBlur = 6;
+            ctx.shadowOffsetX = 1;
+            ctx.shadowOffsetY = 1;
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.6)"; 
+            ctx.lineWidth = 1.5; 
+            ctx.strokeText(wmText, wmX, wmY);
+            ctx.fillStyle = "rgba(220, 180, 240, 0.95)"; 
+            ctx.fillText(wmText, wmX, wmY);
+            ctx.restore();
+        }
+
+        // Foto Principal (Foreground)
+        const imgAspect = img.naturalWidth / img.naturalHeight;
+        const canvasAspect = CW / CH;
+        let fgW = CW, fgH = CH;
+        if (imgAspect > canvasAspect) fgH = CW / imgAspect;
+        else fgW = CH * imgAspect;
+        const fgX = (CW - fgW) / 2;
+        const fgY = (CH - fgH) / 2;
+
+        const fadeDurSec = Math.min(0.65, slide.dur * 0.18);
+        let opacity = 1;
+        const timeInSlide = timeSec - slide.start;
+        if (timeInSlide < fadeDurSec && slide.index > 0) opacity = timeInSlide / fadeDurSec;
+        else if (timeInSlide > slide.dur - fadeDurSec && slide.index < timeline.timings.length - 1) opacity = (slide.dur - timeInSlide) / fadeDurSec;
+        opacity = Math.max(0, Math.min(1, opacity));
+
+        let scale = 1, tY = 0, blurPx = 0, grayPct = 0;
+        switch (effect) {
+            case 'zoom-in':  scale = 1 + progress * 0.12; break;
+            case 'zoom-out': scale = 1.12 - progress * 0.12; break;
+            case 'slide-up': tY = 55 * Math.max(0, 1 - progress * 5); break;
+            case 'blur':     blurPx = 24 * Math.max(0, 1 - progress * 2.8); break;
+            case 'bw-color': grayPct = Math.max(0, 100 - progress * 160); break;
+        }
+
+        ctx.filter = (blurPx > 0.05 ? `blur(${blurPx.toFixed(2)}px) ` : '') + (grayPct > 0.05 ? `grayscale(${grayPct.toFixed(1)}%)` : '') || 'none';
+        ctx.globalAlpha = opacity;
+
+        ctx.save();
+        const cx = fgX + fgW / 2;
+        const cy = fgY + fgH / 2;
+        ctx.translate(cx, cy + tY);
+        ctx.scale(scale, scale);
+        ctx.translate(-cx, -cy);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, fgX, fgY, fgW, fgH);
+        ctx.restore();
+
+        ctx.filter = 'none';
+        ctx.globalAlpha = 1;
+    }
+
+
+    // ── PLAYER (PREVIEW) ──
+    const previewCanvas = document.getElementById('previewCanvas');
+    const previewCtx = previewCanvas.getContext('2d');
+    let previewImages = [];
+    let activeTimeline = null;
+    let totalPreviewTime = 0;
+    
+    let isPreviewPlaying = false;
+    let previewElapsedTime = 0;
+    let previewAnimFrame;
+    let lastTime = 0;
+    
+    const pPlayBtn = document.getElementById('pPlay');
+    const pPlayIcon = document.getElementById('pPlayIcon');
+    const pPrevBtn = document.getElementById('pPrev');
+    const pNextBtn = document.getElementById('pNext');
+    const pTimeDisplay = document.getElementById('pTime');
+    const pProgress = document.getElementById('pProgress');
+
+    function syncPreviewAudio() {
+        if (audioFiles.length === 0) return;
+        let t = previewElapsedTime;
+        let trackIdx = 0;
+        
+        while (trackIdx < audioFiles.length && t >= audioFiles[trackIdx].duration && audioFiles[trackIdx].duration > 0) {
+            t -= audioFiles[trackIdx].duration;
+            trackIdx++;
+        }
+        
+        if (trackIdx >= audioFiles.length) { audioPreview.pause(); return; }
+
+        if (currentPreviewAudioIndex !== trackIdx || audioPreview.paused && isPreviewPlaying) {
+            currentPreviewAudioIndex = trackIdx;
+            audioPreview.src = audioFiles[trackIdx].url;
+            audioPreview.currentTime = t;
+            if (isPreviewPlaying) audioPreview.play().catch(()=>{});
+        } else {
+            if (Math.abs(audioPreview.currentTime - t) > 0.5) audioPreview.currentTime = t;
+        }
+    }
+
+    function updatePlayerUI() {
+        pTimeDisplay.innerText = `${formatTime(previewElapsedTime)} / ${formatTime(totalPreviewTime)}`;
+        pProgress.value = (previewElapsedTime / totalPreviewTime) * 100 || 0;
+        pPlayIcon.innerHTML = isPreviewPlaying ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
+    }
+
+    function playerLoop() {
+        if (!isPreviewPlaying) return;
+        const now = Date.now();
+        const delta = (now - lastTime) / 1000;
+        lastTime = now;
+        previewElapsedTime += delta;
+
+        if (previewElapsedTime >= totalPreviewTime) {
+            stopSlideshow();
+            return;
+        }
+
+        const effect = document.getElementById('transition').value;
+        drawFrameAtTime(previewCtx, previewElapsedTime, activeTimeline, previewImages, effect, 1920, 1080);
+        updatePlayerUI();
+
+        previewAnimFrame = requestAnimationFrame(playerLoop);
+    }
+
+    pPlayBtn.onclick = () => {
+        isPreviewPlaying = !isPreviewPlaying;
+        if (isPreviewPlaying) {
+            lastTime = Date.now();
+            if (audioFiles.length > 0) audioPreview.play().catch(()=>{});
+            previewAnimFrame = requestAnimationFrame(playerLoop);
+        } else {
+            cancelAnimationFrame(previewAnimFrame);
+            audioPreview.pause();
+        }
+        updatePlayerUI();
+    };
+
+    pProgress.oninput = (e) => {
+        const percent = parseFloat(e.target.value);
+        previewElapsedTime = (percent / 100) * totalPreviewTime;
+        const effect = document.getElementById('transition').value;
+        drawFrameAtTime(previewCtx, previewElapsedTime, activeTimeline, previewImages, effect, 1920, 1080);
+        updatePlayerUI();
+        syncPreviewAudio();
+    };
+
+    function seekSlide(direction) {
+        const dur = parseInt(document.getElementById('duration').value) || 4;
+        previewElapsedTime += (dur * direction);
+        if (previewElapsedTime < 0) previewElapsedTime = 0;
+        if (previewElapsedTime > totalPreviewTime) previewElapsedTime = totalPreviewTime - 0.1;
+        
+        const effect = document.getElementById('transition').value;
+        drawFrameAtTime(previewCtx, previewElapsedTime, activeTimeline, previewImages, effect, 1920, 1080);
+        updatePlayerUI();
+        syncPreviewAudio();
+    }
+
+    pPrevBtn.onclick = () => seekSlide(-1);
+    pNextBtn.onclick = () => seekSlide(1);
+
+    async function startSlideshow() {
+        const activePhotos = getAllVideoPhotos();
+        if (activePhotos.length === 0) return;
+
+        previewImages = await Promise.all(activePhotos.map(p => new Promise(res => {
+            const img = new Image(); img.onload = () => res(img); img.src = p.url;
+        })));
+
+        const dur = parseInt(document.getElementById('duration').value) || 4;
+        let totalAudioSecs = 0;
+        if (audioFiles.length > 0) {
+            totalAudioSecs = audioFiles.reduce((acc, a) => acc + a.duration, 0);
+            totalAudioSecs -= (audioFiles.length > 1 ? (audioFiles.length - 1) * CROSSFADE_SEC : 0);
+        }
+
+        activeTimeline = generateTimeline(activePhotos.length, dur, totalAudioSecs);
+        totalPreviewTime = activeTimeline.totalTime;
+        previewElapsedTime = 0;
+        isPreviewPlaying = true;
+        
+        document.getElementById('slideshow').classList.add('active');
+        
+        syncPreviewAudio(); 
+        const effect = document.getElementById('transition').value;
+        drawFrameAtTime(previewCtx, 0, activeTimeline, previewImages, effect, 1920, 1080);
+        updatePlayerUI();
+        
+        lastTime = Date.now();
+        previewAnimFrame = requestAnimationFrame(playerLoop);
+    }
+
+    function stopSlideshow() {
+        cancelAnimationFrame(previewAnimFrame);
+        isPreviewPlaying = false;
+        document.getElementById('slideshow').classList.remove('active');
+        audioPreview.pause();
+    }
+
+    document.getElementById('closeBtn').onclick = stopSlideshow;
+    playBtn.onclick = startSlideshow;
+
+    // ── EXPORTAÇÃO NATIVA (TENTATIVA MP4 / WEBM SINCRONIZADO) ──
+    document.getElementById('cancelRender').onclick = () => { cancelRequested = true; };
+
+    downloadBtn.onclick = async () => {
+        const activePhotos = getAllVideoPhotos();
+        if (activePhotos.length === 0) return;
+        
+        cancelRequested = false;
+        const fps       = 30; 
+        const effect    = document.getElementById('transition').value;
+        const durSec    = parseInt(document.getElementById('duration').value) || 4;
+        const CW = 1920, CH = 1080;
+
+        const overlay     = document.getElementById('renderOverlay');
+        const progressBar = document.getElementById('renderProgressBar');
+        const percentEl   = document.getElementById('renderPercent');
+        const labelEl     = document.getElementById('renderLabel');
+        
+        overlay.classList.add('active');
+        progressBar.style.width = '0%';
+        percentEl.textContent = '0%';
+        labelEl.textContent = 'Carregando imagens...';
+        downloadBtn.disabled = playBtn.disabled = true;
+
+        const images = await Promise.all(activePhotos.map(p => new Promise(res => {
+            const img = new Image();
+            img.onload = () => res(img);
+            img.src = p.url;
+        })));
+
+        labelEl.textContent = `Pré-renderizando fundos…`;
+        await yieldToUI(); 
+
+        const bgBitmaps = [];
+        for (let i = 0; i < images.length; i++) {
+            if (cancelRequested) { cleanup(); return; }
+
+            const img = images[i];
+            const offscreen = document.createElement('canvas');
+            offscreen.width  = CW;
+            offscreen.height = CH;
+            const offCtx = offscreen.getContext('2d');
+
+            // O background sempre usa a imagem final (Encerramento/Última) para manter unidade
+            const bgImgReference = images[images.length - 1]; 
+
+            const bgAspect     = bgImgReference.naturalWidth / bgImgReference.naturalHeight;
+            const canvasAspect = CW / CH;
+            let bgW = CW * 1.15, bgH = CH * 1.15;
+            if (bgAspect > canvasAspect) bgW = bgH * bgAspect;
+            else                         bgH = bgW / bgAspect;
+
+            offCtx.filter = 'blur(34px) brightness(0.4) saturate(1.3)';
+            offCtx.drawImage(bgImgReference, (CW - bgW) / 2, (CH - bgH) / 2, bgW, bgH);
+            offCtx.filter = 'none';
+
+            // Marca d'água (Não aparece na primeira nem na última)
+            if (i > 0 && i < images.length - 1) {
+                offCtx.save();
+                const wmText = "Aurora 1 Ano";
+                const wmX = CW - 60; 
+                const wmY = CH - 50; 
+                offCtx.font = "italic 50px 'Playfair Display', serif"; 
+                offCtx.textAlign = "right";
+                offCtx.textBaseline = "bottom";
+                const textWidth = offCtx.measureText(wmText).width;
+
+                offCtx.save();
+                offCtx.globalAlpha = 0.5; 
+                offCtx.font = "35px sans-serif"; 
+                offCtx.fillText("🐚", wmX - textWidth - 15, wmY);
+                offCtx.fillText("⭐", wmX - textWidth - 55, wmY - 15);
+                offCtx.fillText("🫧", wmX - textWidth - 20, wmY - 50);
+                offCtx.fillText("🐠", wmX - textWidth - 90, wmY - 5);
+                offCtx.fillText("🫧", wmX - 10, wmY - 60);
+                offCtx.restore();
+
+                offCtx.shadowColor = "rgba(0, 0, 0, 0.15)";
+                offCtx.shadowBlur = 6;
+                offCtx.shadowOffsetX = 1;
+                offCtx.shadowOffsetY = 1;
+                offCtx.strokeStyle = "rgba(255, 255, 255, 0.6)"; 
+                offCtx.lineWidth = 1.5; 
+                offCtx.strokeText(wmText, wmX, wmY);
+                offCtx.fillStyle = "rgba(220, 180, 240, 0.95)"; 
+                offCtx.fillText(wmText, wmX, wmY);
+                offCtx.restore();
+            }
+
+            const bitmap = await createImageBitmap(offscreen);
+            bgBitmaps.push(bitmap);
+            await yieldToUI(); 
+        }
+
+        let audioCtx        = null;
+        let audioDestNode   = null;
+        let audioSources    = [];
+        let totalAudioSecs  = 0;
+
+        if (audioFiles.length > 0) {
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                audioDestNode = audioCtx.createMediaStreamDestination();
+                let offset = 0;
+
+                for (let i = 0; i < audioFiles.length; i++) {
+                    const af     = audioFiles[i];
+                    const resp   = await fetch(af.url);
+                    const arrBuf = await resp.arrayBuffer();
+                    const audBuf = await audioCtx.decodeAudioData(arrBuf);
+
+                    const src  = audioCtx.createBufferSource();
+                    src.buffer = audBuf;
+                    const gain = audioCtx.createGain();
+                    src.connect(gain);
+                    gain.connect(audioDestNode);
+
+                    if (i > 0) {
+                        gain.gain.setValueAtTime(0, offset);
+                        gain.gain.linearRampToValueAtTime(1, offset + CROSSFADE_SEC);
+                    } else {
+                        gain.gain.setValueAtTime(1, offset);
+                    }
+                    if (i < audioFiles.length - 1) {
+                        gain.gain.setValueAtTime(1, offset + audBuf.duration - CROSSFADE_SEC);
+                        gain.gain.linearRampToValueAtTime(0, offset + audBuf.duration);
+                    }
+
+                    src.start(audioCtx.currentTime + offset);
+                    audioSources.push(src);
+
+                    offset += (i < audioFiles.length - 1)
+                        ? audBuf.duration - CROSSFADE_SEC
+                        : audBuf.duration;
+                }
+                totalAudioSecs = offset;
+            } catch (e) {
+                console.warn('Erro de áudio:', e);
+                audioCtx = null;
+            }
+        }
+
+        const timeline    = generateTimeline(activePhotos.length, durSec, totalAudioSecs);
+        const msPerFrame  = 1000 / fps;
+
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width  = CW;
+        exportCanvas.height = CH;
+        const exportCtx = exportCanvas.getContext('2d');
+        exportCtx.imageSmoothingEnabled = true;
+        exportCtx.imageSmoothingQuality = 'high';
+
+        const videoStream = exportCanvas.captureStream(fps);
+        const allTracks   = [...videoStream.getTracks()];
+        if (audioDestNode) allTracks.push(...audioDestNode.stream.getTracks());
+        const stream = new MediaStream(allTracks);
+
+        const mimes = [
+            'video/mp4;codecs=avc1,mp4a.40.2', 
+            'video/mp4',
+            'video/webm;codecs=vp9,opus',
+            'video/webm;codecs=vp8,opus',
+            'video/webm'
+        ];
+        const mimeType = mimes.find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+        const fileExt = mimeType.includes('mp4') ? 'mp4' : 'webm'; 
+
+        const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 16_000_000 });
+        const chunks   = [];
+        recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+        labelEl.textContent = 'Gravando…';
+        recorder.start();
+
+        let startRealTime = performance.now();
+        if(audioCtx && audioCtx.state === 'running'){
+           startRealTime = audioCtx.currentTime * 1000; 
+        }
+
+        await new Promise(resolve => {
+            recorder.onstop = resolve;
+
+            function renderNextFrame() {
+                if (cancelRequested) {
+                    recorder.stop();
+                    return;
+                }
+
+                let elapsedSec = 0;
+                if(audioCtx && audioCtx.state === 'running'){
+                    elapsedSec = audioCtx.currentTime - (startRealTime / 1000);
+                } else {
+                    elapsedSec = (performance.now() - startRealTime) / 1000;
+                }
+
+                if (elapsedSec >= timeline.totalTime) {
+                    setTimeout(() => recorder.stop(), Math.ceil(msPerFrame * 2));
+                    return;
+                }
+
+                drawFrameAtTime(exportCtx, elapsedSec, timeline, images, effect, CW, CH, bgBitmaps);
+
+                const pct = Math.min(99, Math.floor((elapsedSec / timeline.totalTime) * 100));
+                progressBar.style.width = pct + '%';
+                percentEl.textContent   = pct + '%';
+                labelEl.textContent     = `Gravando em ${fileExt.toUpperCase()}… ${formatTime(elapsedSec)} / ${formatTime(timeline.totalTime)}`;
+
+                requestAnimationFrame(renderNextFrame);
+            }
+
+            requestAnimationFrame(renderNextFrame);
+        });
+
+        function cleanup() {
+            try { audioSources.forEach(s => s.stop()); } catch (_) {}
+            if (audioCtx) audioCtx.close();
+            stream.getTracks().forEach(t => t.stop());
+            bgBitmaps.forEach(b => b.close());
+            overlay.classList.remove('active');
+            downloadBtn.disabled = playBtn.disabled = false;
+        }
+
+        cleanup();
+
+        if (!cancelRequested) {
+            progressBar.style.width = '100%';
+            percentEl.textContent   = '100%';
+
+            const blob    = new Blob(chunks, { type: mimeType.split(';')[0] });
+            const blobUrl = URL.createObjectURL(blob);
+            const a       = document.createElement('a');
+            a.href         = blobUrl;
+            a.download     = `minha_retrospectiva_final.${fileExt}`; 
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 15_000);
+        }
+    };
+
+    function yieldToUI() {
+        return new Promise(resolve => setTimeout(resolve, 0));
+    }
+</script>
+</body>
+</html>
